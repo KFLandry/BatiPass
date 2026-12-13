@@ -1,0 +1,14 @@
+{
+  "realm": "batipass",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "SousTraitant"
+      },
+      {
+        "name": "AdminConformite"
+      }
+    ]
+  }
+}

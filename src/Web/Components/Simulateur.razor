@@ -1,0 +1,178 @@
+@page "/simulateur"
+@rendermode InteractiveServer
+@inject PublicApi Api
+@using System.Globalization
+
+<PageTitle>Simulateur de facture · BatiPass</PageTitle>
+<section class="wrap page">
+    <p class="eyebrow">Simulateur</p>
+    <div class="section-title">
+        <h1>Vérifier une facture</h1>
+        <button class="example" @onclick="Exemple" disabled="@busy"><Icon Name="play" /> Essayer un exemple</button>
+    </div>
+    <div class="columns">
+        <form id="facture" @ref="formulaire" tabindex="-1" @onsubmit="Verifier" @onsubmit:preventDefault @oninput="Invalider" @onchange="Invalider">
+            <fieldset disabled="@busy">
+                <legend>Type de marché</legend>
+                <div class="choice">
+                    @foreach (var type in Enum.GetValues<TypeMarche>())
+                    {
+                        <button type="button" aria-pressed="@(marche == type ? "true" : "false")" @onclick="() => Choisir(type)">
+                            @(type == TypeMarche.PriveB2B ? "Privé · B2B" : "Public · Chorus Pro")
+                        </button>
+                    }
+                </div>
+                <div class="fields">
+                    <label>Montant HT facturé
+                        <span class="input"><input inputmode="decimal" placeholder="12 000,00" required maxlength="20" @bind="ht" />€</span>
+                    </label>
+                    @if (marche == TypeMarche.PriveB2B)
+                    {
+                        <label>Taux de TVA
+                            <span class="input"><input inputmode="decimal" placeholder="0" required maxlength="6" @bind="tva" />%</span>
+                        </label>
+                    }
+                </div>
+                @if (marche == TypeMarche.PriveB2B)
+                {
+                    <label class="tick"><input type="checkbox" @bind="mention" /> La mention « Autoliquidation » figure sur la facture</label>
+                }
+                else
+                {
+                    <div class="fields">
+                        <label>Code service<input maxlength="100" @bind="service" /></label>
+                        <label>Numéro d’engagement<input maxlength="100" @bind="engagement" /></label>
+                    </div>
+                }
+                <label class="tick guarantee"><input type="checkbox" @bind="retenue" /> Retenue de garantie prévue au contrat</label>
+                @if (retenue)
+                {
+                    <label>Montant retenu
+                        <span class="input"><input inputmode="decimal" required maxlength="20" @bind="montantRetenu" />€</span>
+                    </label>
+                }
+                @if (erreurs.Length > 0)
+                {
+                    <div role="alert">@foreach (var erreur in erreurs) { <p>@erreur</p> }</div>
+                }
+                <div class="actions">
+                    <button class="button primary" type="submit">@(busy ? "Vérification…" : "Vérifier ma facture") <Icon Name="arrow" /></button>
+                    <button class="example" type="button" @onclick="Reset"><Icon Name="reset" /> Effacer</button>
+                </div>
+            </fieldset>
+            <p class="privacy"><Icon Name="lock" /> Aucune donnée enregistrée</p>
+        </form>
+        <aside aria-live="polite" tabindex="-1" @ref="resultat">
+            @if (rapport is null)
+            {
+                <Icon Name="report" />
+                <h2>Votre rapport</h2>
+                <p>Renseignez les informations de la facture pour obtenir le détail des contrôles et les corrections à apporter.</p>
+            }
+            else
+            {
+                var nb = rapport.Controles.Count(c => !c.Reussi);
+                <p class="kicker">Résultat de la simulation</p>
+                <h2>@(nb switch { 0 => "Aucune anomalie détectée", 1 => "1 point à corriger", _ => $"{nb} points à corriger" })</h2>
+                @foreach (var c in rapport.Controles.OrderBy(c => c.Reussi))
+                {
+                    <div class="control @(c.Reussi ? "success" : "warning")">
+                        <Icon Name="@(c.Reussi ? "check" : "alert")" />
+                        <div><strong>@c.Titre</strong><p>@c.Detail</p></div>
+                    </div>
+                }
+                <p class="scope">Sans dossier ni historique, ces éléments restent à vérifier séparément.</p>
+                <p class="scope">@string.Join(" · ", rapport.NonVerifies)</p>
+                <button class="edit" type="button" @onclick="async () => await formulaire.FocusAsync()">Modifier la facture</button>
+            }
+            <a href="/regles" target="_blank" rel="noopener">Voir les règles de contrôle <Icon Name="up" /></a>
+        </aside>
+    </div>
+</section>
+@code {
+    [SupplyParameterFromQuery(Name = "exemple")] public string? AvecExemple { get; set; }
+    private TypeMarche marche = TypeMarche.PriveB2B;
+    private string ht = "", tva = "", montantRetenu = "", service = "", engagement = "";
+    private bool mention, retenue, busy, focusReport;
+    private Rapport? rapport;
+    private string[] erreurs = [];
+    private ElementReference formulaire, resultat;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && AvecExemple == "true")
+        {
+            await Exemple();
+            StateHasChanged();
+        }
+        else if (focusReport)
+        {
+            focusReport = false;
+            await resultat.FocusAsync();
+        }
+    }
+
+    private void Invalider()
+    {
+        rapport = null;
+        erreurs = [];
+    }
+
+    private void Choisir(TypeMarche type)
+    {
+        marche = type;
+        Invalider();
+    }
+
+    private void Reset()
+    {
+        Choisir(TypeMarche.PriveB2B);
+        ht = tva = montantRetenu = service = engagement = "";
+        mention = retenue = false;
+    }
+
+    private async Task Exemple()
+    {
+        Reset();
+        ht = "12 000";
+        tva = "0";
+        mention = retenue = true;
+        montantRetenu = "500";
+        await Verifier();
+    }
+
+    private static decimal? Lire(string valeur)
+    {
+        var normalized = valeur.Replace(" ", "").Replace("\u202F", "").Replace("\u00A0", "").Replace(',', '.');
+        return decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out var nombre) ? nombre : null;
+    }
+
+    private async Task Verifier()
+    {
+        if (busy) return;
+        Invalider();
+        var prive = marche == TypeMarche.PriveB2B;
+        var montant = Lire(ht);
+        var taux = prive ? Lire(tva) : null;
+        var garantie = retenue ? Lire(montantRetenu) : null;
+        if (montant is null || (prive && taux is null) || (retenue && garantie is null))
+        {
+            erreurs = ["Vérifiez les valeurs numériques. Utilisez par exemple 1 200,50 pour un montant."];
+            return;
+        }
+        busy = true;
+        try
+        {
+            var facture = new SimulationFacture(marche, montant.Value, taux, prive && mention,
+                prive ? null : service, prive ? null : engagement, retenue, garantie);
+            (rapport, erreurs) = await Api.SimulerAsync(facture);
+            focusReport = rapport is not null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            erreurs = ["Le service de vérification est indisponible. Réessayez dans un instant."];
+        }
+        finally { busy = false; }
+    }
+}

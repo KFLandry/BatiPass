@@ -1,17 +1,21 @@
-@page "/"
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>BatiPass</title>
+    <base href="/" />
+    <link rel="icon" href="logo.svg" />
+    <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["espace.css"]" />
+    <HeadOutlet />
 </head>
 <body>
-    <main>
-        <h1>BatiPass</h1>
-        <p>Le passeport administratif des sous-traitants BTP.</p>
-        <p>Le projet vise à détecter les pièces expirées et les erreurs de facturation avant l’envoi au client.</p>
-    </main>
+    <Router AppAssembly="typeof(App).Assembly">
+        <Found Context="page">
+            <AuthorizeRouteView RouteData="page" DefaultLayout="typeof(PublicLayout)" />
+        </Found>
+    </Router>
+    <script src="_framework/blazor.web.js"></script>
 </body>
 </html>

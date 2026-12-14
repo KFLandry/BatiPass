@@ -1,0 +1,148 @@
+.workspace {
+    --rail: 258px;
+    --bar: 80px;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    background: var(--soft);
+}
+.rail, .mobile-drawer {
+    background: white;
+    padding: 0 18px 22px;
+    border-right: 1px solid var(--line);
+    flex-direction: column;
+    height: 100dvh;
+    overflow-y: auto;
+}
+.rail { display: flex; position: sticky; top: 0; }
+.rail-head, .workspace-bar, .account, .demo-info, .company-heading, .sheet-note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.rail-head, .workspace-bar { min-height: var(--bar); }
+.rail-head { justify-content: space-between; padding-left: 9px; }
+.workspace .brand { font-size: 25px; }
+.workspace .icon-btn {
+    width: 40px;
+    height: 40px;
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+}
+.workspace-links {
+    flex-direction: column;
+    align-items: stretch;
+    flex: 1;
+    gap: 5px;
+}
+.workspace-links p {
+    margin: 32px 14px 7px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .13em;
+}
+.workspace-links a, .workspace-links button, .profile-popover a {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    height: auto;
+    width: 100%;
+    padding: 13px 15px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    border-radius: var(--radius);
+}
+.workspace-links a:last-child { margin-top: auto; }
+.workspace-links a:hover, .profile-popover a:hover, .workspace .icon-btn:hover { background: var(--soft); color: var(--ink); }
+.workspace-links [aria-current] { background: #fff0e6; color: var(--ink); font-weight: 800; cursor: default; }
+.workspace-links [aria-current] .icon { color: #d54d0c; }
+.workspace-bar { background: white; border-bottom: 1px solid var(--line); padding-inline: 4%; }
+.workspace .open-menu { display: none; }
+.demo-info { font-size: 13px; font-weight: 650; }
+.demo-info span { background: #fff0e6; color: #9c3e0a; padding: 4px 11px; border-radius: 6px; font-weight: 800; }
+.account { margin-left: auto; font-size: 14px; font-weight: 800; text-align: left; }
+.avatar { display: grid; place-items: center; background: var(--ink); color: white; width: 40px; height: 40px; border-radius: 50%; }
+.identity small { display: block; font-size: 12px; font-weight: 550; color: var(--text); }
+.workspace [popover] { margin: 0; color: var(--ink); border: none; }
+.workspace .profile-popover {
+    inset: calc(var(--bar) - 6px) 3vw auto auto;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    padding: 18px;
+    font-size: 14px;
+    box-shadow: 0 10px 32px #112c431c;
+}
+.profile-popover p { margin: 2px 0 14px; font-size: 13px; }
+.profile-popover a { background: var(--soft); }
+.work-content { width: min(91%, 1020px); margin: clamp(32px, 5vw, 72px) auto; }
+.company-heading { justify-content: space-between; margin-bottom: 30px; }
+.company-heading h1 { font-size: clamp(32px, 3.1vw, 42px); outline: none; }
+.company-heading .example { font-size: 14px; }
+.sheet {
+    padding: clamp(28px, 4vw, 56px);
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 4px 16px #17395104;
+}
+.welcome { display: grid; align-items: center; grid-template-columns: 1.15fr 1fr; gap: 4%; }
+.welcome h2 { font-size: clamp(27px, 2.5vw, 38px); }
+.welcome h2 span { color: var(--orange); }
+.welcome h2 + p { max-width: 415px; margin: 16px 0 28px; }
+.welcome img { width: 100%; height: auto; }
+.sheet-note { gap: 8px; align-items: start; font-size: 13px; margin: 20px 4px; }
+.sheet-note .icon { width: 17px; }
+.company-form > p, .company-summary p { margin-top: 8px; }
+.form-grid, .company-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 36px; margin: 32px 0 0; }
+.company-summary { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; }
+.office-mark { background: #fff0e6; color: #c54b0e; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 16px; }
+.office-mark .icon { width: 34px; height: 34px; }
+.company-card { overflow-wrap: anywhere; }
+.company-card dl { border-top: 1px solid var(--line); padding-top: 30px; }
+.company-card dt { color: var(--text); font-size: 14px; }
+.company-card dd { margin: 5px 0 0; font-size: 17px; font-weight: 750; }
+
+@media (min-width: 801px) {
+    .workspace.compact { --rail: 82px; }
+    .compact .rail-head { padding: 0; justify-content: center; }
+    .compact .rail .brand, .compact .workspace-links span { display: none; }
+    .compact .workspace-links p { visibility: hidden; width: 0; white-space: nowrap; }
+    .compact .workspace-links a, .compact .workspace-links button { justify-content: center; padding-inline: 0; }
+}
+@media (min-width: 801px) and (max-width: 1060px) {
+    .workspace:not(.compact) .welcome { grid-template-columns: 1fr; }
+    .workspace:not(.compact) .welcome img { display: none; }
+    .workspace:not(.compact) .work-content .company-heading { flex-direction: column; align-items: start; }
+}
+@media (max-width: 800px) {
+    .workspace { --bar: 68px; display: block; }
+    .workspace .open-menu { display: grid; }
+    .rail { display: none; }
+    .mobile-drawer:popover-open { display: flex; width: min(310px, 90vw); }
+    .mobile-drawer::backdrop { background: #0c273d55; }
+    .mobile-drawer [aria-current] { cursor: pointer; }
+    .workspace-links { order: initial; height: auto; }
+    .work-content { padding-bottom: 36px; margin-bottom: 0; }
+}
+@media (max-width: 650px) {
+    .demo-info p, .identity { display: none; }
+    .account { gap: 5px; }
+    .company-heading { align-items: start; flex-direction: column; margin-bottom: 22px; }
+    .sheet { padding: 24px; }
+    .welcome { grid-template-columns: 1fr; gap: 20px; }
+    .welcome img { max-width: 275px; margin: auto; }
+    .welcome h2 + p { font-size: 15px; }
+    .welcome .button { width: 100%; padding-inline: 10px; gap: 8px; font-size: 14px; }
+    .company-summary, .form-grid, .company-card dl { grid-template-columns: 1fr; gap: 18px; }
+    .company-summary .button { width: fit-content; }
+    .company-card dl, .form-grid { margin-top: 22px; }
+    .company-card dl { padding-top: 22px; }
+    .office-mark { width: 52px; height: 52px; }
+}
+@media (max-width: 360px) {
+    .workspace .sheet { padding: 18px; }
+}

@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
     <ProjectReference Include="../Shared/BatiPass.Shared.csproj" />
     <ProjectReference Include="../ServiceDefaults/BatiPass.ServiceDefaults.csproj" />
   </ItemGroup>

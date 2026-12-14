@@ -1,0 +1,31 @@
+@page "/regles"
+@inject PublicApi Api
+<PageTitle>Règles de contrôle · BatiPass</PageTitle>
+<section class="wrap page reading">
+    <p class="eyebrow">Guide du simulateur</p>
+    <h1>Règles de contrôle</h1>
+    <p class="lead">Ces hypothèses pédagogiques sont à confronter à votre contrat et aux exigences de votre client.</p>
+    @if (regles is null)
+    {
+        <p role="alert">Les règles sont momentanément indisponibles. <a href="/regles" data-enhance-nav="false">Réessayer</a></p>
+    }
+    else
+    {
+        @foreach (var regle in regles)
+        {
+            <article class="rule"><h2>@regle.Titre</h2><p>@regle.Description</p></article>
+        }
+    }
+    <a class="button primary" href="/simulateur">Vérifier ma facture <Icon Name="arrow" /></a>
+</section>
+@code {
+    private Regle[]? regles;
+    protected override async Task OnInitializedAsync()
+    {
+        try { regles = await Api.ReglesAsync(); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            regles = null;
+        }
+    }
+}

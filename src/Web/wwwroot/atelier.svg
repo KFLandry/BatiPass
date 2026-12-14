@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 280" stroke="#173951" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" fill="none">
+  <defs>
+    <pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".8" fill="#9bb3c1" stroke="none"/></pattern>
+    <pattern id="tiles" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="skewX(47)"><path d="M1 0v11" stroke="#7894a5" stroke-width="1"/></pattern>
+    <pattern id="shutter" width="10" height="7" patternUnits="userSpaceOnUse"><path d="M0 1h10" stroke="#9fb4c1" stroke-width="1"/></pattern>
+    <g id="tree"><path d="M0-12q-23-1-12-30 6-16 7-24 6-17 11 2l9 33Q20-12 0-12" fill="#d0e7e5"/><path d="M0 0v-51m0 29-8-10m8 2 7-11"/></g>
+    <g id="wheel"><circle r="13" fill="#173951"/><circle r="7" fill="#e1ebef"/><circle r="2" fill="#173951"/></g>
+    <g id="window"><path fill="#638196" d="M0 0h38v39H0z"/><path d="m3 14 9-11m2 32 19-25" stroke="#a8c5d5"/><path d="M0 14h38m-19 0v25" stroke="#173951"/><path d="M-3 39h44v5H-3z" fill="#fff"/></g>
+  </defs>
+  <circle cx="199" cy="138" r="115" fill="#f1f6f9" stroke="none"/>
+  <path fill="url(#dots)" stroke="none" d="M35 64h88v111H35zM227 15h97v97h-97z"/>
+  <circle cx="275" cy="80" r="40" fill="#ffb675" stroke="none"/>
+  <path d="M7 111h24q2-9 13-9 11-25 28-4 12-1 16 13h25m-58 7h17m188-63h27q3-10 15-10 11-24 27 1 11-2 16 9h23" stroke="#97afbf" stroke-width="1.2"/>
+  <path d="M89 46q7 0 11 6 3-8 12-10m-3 21q6-1 8 4 3-6 10-7m81-21q5 0 8 4 3-6 9-6"/>
+  <path fill="#e5eef4" stroke="none" d="M18 224v-72h19v-19h24v31h34v60zm240 0v-80h27v-35h25v55h22v-32h18v36h20v56z"/>
+  <path d="M8 225h371m-352 11h56m31 0h235m-267 9h149m24 0h43" stroke="#a7bccb"/>
+  <use href="#tree" x="48" y="225"/><use href="#tree" x="339" y="225"/>
+  <!-- Façade de l’atelier -->
+  <path fill="#c6dae4" d="M75 112h203v112H75z"/>
+  <path fill="#fff" d="M75 112 139 57l64 55v112H75z"/>
+  <path d="m139 57 77 0 71 60h-84z" fill="#365971"/>
+  <path d="m139 57 77 0 71 60h-84z" fill="url(#tiles)"/>
+  <path d="M64 113 139 49l75 64-7 6-68-58-68 58z" fill="#ff732b"/>
+  <path d="M139 49h80l75 64h-80z" fill="#ef6426"/>
+  <path d="M214 113h80l-7 6h-80z" fill="#e0eaf0"/>
+  <path d="M271 120v104m-65-5h67M82 124h114" stroke="#7694a6"/>
+  <circle cx="139" cy="100" r="17" fill="#fff3e7"/>
+  <path d="m136 90-6 13h8l-1 8 11-15h-9l4-6z" fill="#ff752f" stroke="#e45813" stroke-width="1"/>
+  <use href="#window" x="221" y="137"/>
+  <path d="M94 141h90v83H94z" fill="#42657e"/>
+  <path d="M98 145h82v50H98z" fill="#f3f8fa"/>
+  <path d="M98 145h82v50H98z" fill="url(#shutter)"/>
+  <path d="M98 199h82M84 220h11m89 0h18"/>
+  <path d="M87 133h104v8H87z" fill="#ff762f"/>
+  <path d="M82 202h28v22H82zm29 5h22v17h-22z" fill="#ffcc91"/>
+  <path d="M93 202v8h6v-8m19 5v5h6v-5"/>
+  <!-- Fourgon de chantier -->
+  <g transform="translate(144 169)">
+    <path d="M0 49V7q0-7 8-7h92q7 0 12 7l19 22 17 4q6 2 6 8v14H0z" fill="#fff"/>
+    <path d="M88 0v54m-4-48H7v35h77M2 45h151" stroke="#9eb5c3"/>
+    <path d="M95 7h9l19 22H95z" fill="#53758b"/>
+    <path d="M1 45h151v6H1z" fill="#ff762f" stroke="none"/>
+    <path d="M100 35h-5m-6-40H17M30-6v6m50-6v6M1 54h151" stroke-width="3"/>
+    <path d="M28 0v-10m53 10v-10M9-10h91" stroke-width="2.6" stroke="#f46a22"/>
+    <path d="M144 36h9v6h-9z" fill="#ffb675"/>
+    <path d="m33 18 11-6v24l-11-6z" fill="#173951" stroke="none"/>
+    <path d="m46 12 11 6v5l-11 7z" fill="#ff732b" stroke="none"/>
+    <path d="m46 32 11-6v4l-11 6z" fill="#173951" stroke="none"/>
+    <use href="#wheel" x="27" y="54"/><use href="#wheel" x="123" y="54"/>
+  </g>
+  <path d="m302 229 9-29h4l9 29z" fill="#ff732b"/>
+  <path d="M308 211h10l2 7h-14z" fill="white" stroke="none"/>
+  <path d="M298 229h30" stroke-width="4"/>
+</svg>

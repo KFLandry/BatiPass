@@ -1,0 +1,29 @@
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="@Paths[Name]" />
+</svg>
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    private static readonly Dictionary<string,string> Paths = new()
+    {
+        ["user"] = "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2",
+        ["office"] = "M2 21h20M4 21V4q0-2 2-2h8q2 0 2 2v17M16 9h4v12M8 6h1m3 0h.1M8 10h1m3 0h.1M8 14h1m3 0h.1M9 21v-3h2v3",
+        ["panel"] = "M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2M9 3v18",
+        ["back"] = "M21 12H3m7-7-7 7 7 7",
+        ["menu"] = "M3 5h18M3 12h18M3 19h18",
+        ["down"] = "m6 9 6 6 6-6",
+        ["edit"] = "m15 5 4 4M3 21l5-1L21 7q1-1 0-2l-2-2q-1-1-2 0L4 16z",
+        ["close"] = "m5 5 14 14M19 5 5 19",
+        ["book"] = "M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15",
+        ["arrow"] = "M3 12h17m-7-7 7 7-7 7",
+        ["up"] = "M5 19 19 5M6 5h13v13",
+        ["play"] = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M10 8l6 4-6 4z",
+        ["lock"] = "M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 0 1 10 0v3M12 14v3",
+        ["tax"] = "M6 21H4V3h11l5 5v13H6M14 3v6h6M9 17l6-6M9 11h.3M15 17h.3",
+        ["building"] = "M2 9h20L12 3 2 9zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20",
+        ["shield"] = "M12 2 3 6v5c0 6 6 10 9 11 3-1 9-5 9-11V6zM8 12l3 3 5-6",
+        ["check"] = "M5 12l4 4L19 6",
+        ["alert"] = "M12 6v8m0 4h.01",
+        ["reset"] = "M3 4v6h6M3 10a9 9 0 1 1 2 8",
+        ["report"] = "M6 3h12q2 0 2 2v14q0 2-2 2H6q-2 0-2-2V5q0-2 2-2M8 8h8m-8 4h8m-8 4h4"
+    };
+}

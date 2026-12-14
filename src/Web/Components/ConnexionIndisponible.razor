@@ -1,0 +1,17 @@
+@page "/connexion-indisponible"
+@inject IWebHostEnvironment Environment
+
+<PageTitle>Connexion indisponible · BatiPass</PageTitle>
+<section class="wrap page reading">
+    <p class="eyebrow">Connexion indisponible</p>
+    <h1>Impossible d’ouvrir votre espace</h1>
+    <p class="lead">Réessayez dans quelques instants. Le simulateur reste disponible sans connexion.</p>
+    @if (Environment.IsDevelopment())
+    {
+        <p>Vérifiez que le Web utilise HTTPS, que Keycloak fonctionne et que le secret du client Web est configuré.</p>
+    }
+    <div class="actions">
+        <a class="button primary" href="/connexion" data-enhance-nav="false">Réessayer</a>
+        <a href="/simulateur">Accéder au simulateur</a>
+    </div>
+</section>

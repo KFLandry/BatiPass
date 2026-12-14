@@ -1,0 +1,15 @@
+# Option de développement pour Keycloak seul. Ne pas lancer en parallèle avec Aspire.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6.4
+    command: ["start-dev", "--import-realm"]
+    ports:
+      - "127.0.0.1:8090:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?Définir un mot de passe local avant le premier démarrage}
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./src/AppHost/Keycloak:/opt/keycloak/data/import:ro
+volumes:
+  keycloak-data:

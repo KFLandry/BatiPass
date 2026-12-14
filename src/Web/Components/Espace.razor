@@ -1,0 +1,67 @@
+<div class="workspace @(compact ? "compact" : "")">
+    <div class="rail">
+        <div class="rail-head">
+            @Marque
+            <button type="button" class="icon-btn" @onclick="() => compact = !compact"
+                    aria-label="@(compact ? "Développer le menu" : "Réduire le menu")"
+                    aria-expanded="@(compact ? "false" : "true")">
+                <Icon Name="panel" />
+            </button>
+        </div>
+        @Liens
+    </div>
+
+    <div class="desk">
+        <div class="workspace-bar">
+            <button type="button" class="icon-btn open-menu" popovertarget="navigation-mobile" aria-label="Ouvrir le menu">
+                <Icon Name="menu" />
+            </button>
+            <div class="demo-info"><span>Fiche temporaire</span></div>
+            <button type="button" class="account" popovertarget="profil" aria-label="@($"Menu du compte de {Nom}")">
+                <span class="avatar">@Initiales</span>
+                <span class="identity">@Nom<small>Sous-traitant</small></span>
+                <Icon Name="down" />
+            </button>
+            <div popover id="profil" class="profile-popover">
+                <strong>@Nom</strong>
+                <p>Compte sous-traitant</p>
+                <Deconnexion />
+            </div>
+        </div>
+        <main class="work-content">@ChildContent</main>
+    </div>
+
+    <div popover id="navigation-mobile" class="mobile-drawer">
+        <div class="rail-head">
+            @Marque
+            <button type="button" class="icon-btn" popovertarget="navigation-mobile" popovertargetaction="hide" aria-label="Fermer le menu">
+                <Icon Name="close" />
+            </button>
+        </div>
+        @Liens
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+    [Parameter, EditorRequired] public string Nom { get; set; } = "";
+    private string Initiales => string.Concat(Nom.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(part => char.ToUpperInvariant(part[0])));
+    private bool compact;
+
+    private RenderFragment Marque => @<a class="brand" href="/" aria-label="Accueil BatiPass">
+        <img src="logo.svg" alt="" width="34" height="36" />BatiPass
+    </a>;
+
+    private RenderFragment Liens => @<nav class="workspace-links" aria-label="Espace de travail">
+        <p>Mon espace</p>
+        <button type="button" aria-current="page" aria-label="Mon entreprise" title="Mon entreprise"
+                popovertarget="navigation-mobile" popovertargetaction="hide">
+            <Icon Name="office" /><span>Mon entreprise</span>
+        </button>
+        <p>Outils</p>
+        <a href="/simulateur" title="Simulateur" aria-label="Simulateur"><Icon Name="tax" /><span>Simulateur</span></a>
+        <a href="/regles" title="Règles de contrôle" aria-label="Règles de contrôle"><Icon Name="book" /><span>Règles de contrôle</span></a>
+        <a href="/" title="Retour à l’accueil" aria-label="Retour à l’accueil"><Icon Name="back" /><span>Retour à l’accueil</span></a>
+    </nav>;
+}

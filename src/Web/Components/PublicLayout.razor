@@ -1,0 +1,30 @@
+@inherits LayoutComponentBase
+
+
+<header>
+    <div class="wrap bar">
+        <a class="brand" href="/"><img src="logo.svg" alt="" width="37" height="40" />BatiPass</a>
+        <nav aria-label="Navigation principale">
+            <NavLink href="/" Match="NavLinkMatch.All">Accueil</NavLink>
+            <NavLink href="/simulateur">Simulateur</NavLink>
+            <NavLink href="/regles">Règles de contrôle</NavLink>
+        </nav>
+        <AuthorizeView>
+            <Authorized>
+                @if (context.User.IsInRole(Roles.SousTraitant))
+                {
+                    <a class="button dark" href="/coffre-fort" data-enhance-nav="false"><Icon Name="user" /> Mon espace</a>
+                }
+                else
+                {
+                    <Deconnexion />
+                }
+            </Authorized>
+            <NotAuthorized>
+                <a class="button dark" href="/connexion" data-enhance-nav="false"><Icon Name="user" /> Se connecter</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
+</header>
+<main>@Body</main>
+<footer><div class="wrap bar"><strong>BatiPass</strong><span>Simulation indicative · Projet pédagogique</span></div></footer>

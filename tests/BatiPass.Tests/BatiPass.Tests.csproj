@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -8,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -16,11 +16,20 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <None Include="../../src/AppHost/Keycloak/batipass-realm.json" Link="batipass-realm.json" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="../../src/Web/Properties/launchSettings.json"
+      Link="web-launchSettings.json"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+    <None
+      Include="../../src/AppHost/Keycloak/batipass-realm.json"
+      Link="batipass-realm.json"
+      CopyToOutputDirectory="PreserveNewest"
+    />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Shared/BatiPass.Shared.csproj" />
+    <ProjectReference Include="../../src/ApiService/BatiPass.ApiService.csproj" />
+    <ProjectReference Include="../../src/Web/BatiPass.Web.csproj" />
   </ItemGroup>
-
 </Project>

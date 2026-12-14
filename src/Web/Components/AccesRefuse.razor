@@ -1,0 +1,18 @@
+@page "/acces-refuse"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+<PageTitle>Accès refusé · BatiPass</PageTitle>
+<section class="wrap page reading">
+    <p class="eyebrow">Accès refusé</p>
+    <h1>Espace sous-traitant</h1>
+    <p class="lead">La fiche entreprise est réservée aux sous-traitants. Votre compte ne permet pas de consulter cette page.</p>
+    <div class="actions">
+        <Deconnexion />
+        <a href="/">Retour à l’accueil</a>
+    </div>
+</section>
+@code {
+    [CascadingParameter] private HttpContext Context { get; set; } = default!;
+
+    protected override void OnInitialized() => Context.Response.StatusCode = StatusCodes.Status403Forbidden;
+}

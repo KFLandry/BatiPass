@@ -1,7 +1,23 @@
-# Option de développement pour Keycloak seul. Ne pas lancer en parallèle avec Aspire.
+# Alternative à Aspire pour le développement local. Utiliser un seul mode à la fois.
 services:
+  postgres:
+    image: postgres:18.3
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: batipass
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "batipass"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   keycloak:
-    image: quay.io/keycloak/keycloak:26.6.4
+    image: quay.io/keycloak/keycloak:26.6
     command: ["start-dev", "--import-realm"]
     ports:
       - "127.0.0.1:8090:8080"
@@ -13,3 +29,4 @@ services:
       - ./src/AppHost/Keycloak:/opt/keycloak/data/import:ro
 volumes:
   keycloak-data:
+  postgres-data:

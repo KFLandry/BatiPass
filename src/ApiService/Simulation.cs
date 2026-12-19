@@ -67,10 +67,31 @@ public static class AuditFacture
         ),
     ];
 
-    public static Rapport Simuler(SimulationFacture facture)
+    public static Rapport Simuler(SimulationFacture facture) =>
+        Simuler(
+            facture,
+            5m,
+            facture.Marche == TypeMarche.PriveB2B,
+            facture.Marche == TypeMarche.PublicChorus
+        );
+
+    public static Rapport Simuler(SimulationFacture facture, decimal tauxRetenue) =>
+        Simuler(
+            facture,
+            tauxRetenue,
+            facture.Marche == TypeMarche.PriveB2B,
+            facture.Marche == TypeMarche.PublicChorus
+        );
+
+    public static Rapport Simuler(
+        SimulationFacture facture,
+        decimal tauxRetenue,
+        bool autoliquidationRequise,
+        bool verifierReferencesChorus
+    )
     {
         List<Controle> controles = [];
-        if (facture.Marche == TypeMarche.PriveB2B)
+        if (autoliquidationRequise)
         {
             Verifier(
                 "Taux de TVA",
@@ -85,7 +106,7 @@ public static class AuditFacture
                 "Ajoutez la mention « Autoliquidation » sur la facture."
             );
         }
-        else
+        if (facture.Marche == TypeMarche.PublicChorus && verifierReferencesChorus)
         {
             Verifier(
                 "Code service",
@@ -103,16 +124,17 @@ public static class AuditFacture
         if (facture.RetenueActive)
         {
             var montant = decimal.Round(
-                facture.MontantHt * 0.05m,
+                facture.MontantHt * tauxRetenue / 100m,
                 2,
                 MidpointRounding.AwayFromZero
             );
             var attendu = montant.ToString("C2", CultureInfo.GetCultureInfo("fr-FR"));
+            var taux = tauxRetenue.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR"));
             Verifier(
                 "Retenue de garantie",
                 facture.MontantRetenue == montant,
-                $"La retenue correspond à 5 % du HT ({attendu}).",
-                $"Montant attendu pour 5 % du HT : {attendu}. Corrigez la retenue puis relancez le contrôle."
+                $"La retenue correspond à {taux} % du HT ({attendu}).",
+                $"Montant attendu pour {taux} % du HT : {attendu}. Corrigez la retenue puis relancez le contrôle."
             );
         }
         return new(controles.ToArray(), ["Pièces de vigilance", "Avancement du chantier", "SIRET"]);

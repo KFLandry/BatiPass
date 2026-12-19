@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Claims;
+using BatiPass.Shared;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -41,6 +43,15 @@ public static class Authentification
         if (string.IsNullOrWhiteSpace(authority) || string.IsNullOrWhiteSpace(secret))
             return;
 
+        if (builder.Environment.IsDevelopment())
+        {
+            builder.Services.AddMemoryCache();
+            builder.Services.AddSingleton<SessionsLocales>();
+            builder
+                .Services.AddOptions<CookieAuthenticationOptions>(Cookie)
+                .Configure<SessionsLocales>((options, sessions) => options.SessionStore = sessions);
+        }
+
         auth.AddOpenIdConnect(Oidc, options =>
         {
             options.Authority = authority;
@@ -71,6 +82,7 @@ public static class Authentification
                     context.Fail("Durée de session absente.");
                     return Task.CompletedTask;
                 }
+                context.ReturnUri = Accueil(context.Principal!);
                 props.ExpiresUtc = expiresAt;
                 props.AllowRefresh = false;
                 return Task.CompletedTask;
@@ -84,17 +96,25 @@ public static class Authentification
         });
     }
 
+    private static string Accueil(ClaimsPrincipal user) =>
+        user.IsInRole(Roles.AdminConformite) && !user.IsInRole(Roles.SousTraitant)
+            ? "/admin/validation"
+            : "/coffre-fort";
+
     public static void MapperConnexion(this WebApplication app)
     {
         app.MapGet("/connexion", async (HttpContext http, IAuthenticationSchemeProvider schemes) =>
         {
             if (http.User.Identity?.IsAuthenticated == true)
-                return Results.LocalRedirect("/coffre-fort");
+                return Results.LocalRedirect(Accueil(http.User));
             if (!http.Request.IsHttps || await schemes.GetSchemeAsync(Oidc) is null)
                 return Results.LocalRedirect("/connexion-indisponible");
 
             try
             {
+                // Supprime aussi les fragments éventuels d’une ancienne session expirée.
+                if (http.Request.Cookies.ContainsKey("__Host-BatiPass"))
+                    await http.SignOutAsync(Cookie);
                 await http.ChallengeAsync(
                     Oidc,
                     new AuthenticationProperties { RedirectUri = "/coffre-fort" }

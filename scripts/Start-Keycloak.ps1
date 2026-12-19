@@ -2,7 +2,9 @@
 [CmdletBinding()]
 param(
     [ValidateSet('camille','nabil','ines','admin')]
-    [string] $CopyPassword
+    [string] $CopyPassword,
+    [switch] $ShowPassword,
+    [switch] $ShowAccounts
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,16 +15,31 @@ $version = '26.6.4'
 $directory = Join-Path $root "keycloak-$version"
 $repo = Split-Path $PSScriptRoot -Parent
 
-if ($PSBoundParameters.ContainsKey('CopyPassword')) {
+. (Join-Path $PSScriptRoot 'Comptes.ps1')
+
+if ($ShowPassword -and -not $CopyPassword) { throw 'Précisez le profil avec -CopyPassword.' }
+if ($ShowAccounts -or $PSBoundParameters.ContainsKey('CopyPassword')) {
     if (-not (Test-Path -LiteralPath $accounts)) {
         throw 'Comptes locaux absents. Utilisez le compte Windows qui a démarré Keycloak avec ce script.'
     }
     $values = Import-Clixml -LiteralPath $accounts
+    if ($ShowAccounts) {
+        Show-BatiPassAccounts -Title 'BatiPass | Comptes de test' -Names 'camille','nabil','ines' -Values $values
+        return
+    }
     $credential = $values[$CopyPassword]
     if ($credential -isnot [pscredential] -or $credential.Password.Length -eq 0) {
         throw 'Impossible de lire ce compte local. Vérifiez le profil Windows et comptes.xml.'
     }
-    Set-Clipboard -Value ($credential.GetNetworkCredential().Password)
+    if ($ShowPassword) {
+        Add-Type -AssemblyName System.Windows.Forms
+        [System.Windows.Forms.MessageBox]::Show(
+            $credential.GetNetworkCredential().Password,
+            "BatiPass - Mot de passe local de $CopyPassword"
+        ) | Out-Null
+        return
+    }
+    Copy-BatiPassPassword -Value ($credential.GetNetworkCredential().Password)
     $url = if ($CopyPassword -eq 'admin') { 'http://localhost:8090/admin/' } else { 'https://localhost:7240/connexion' }
     Write-Host "Mot de passe copié pour $url"
     Write-Host "Tapez $CopyPassword au clavier. Utilisez Ctrl+V dans le champ du mot de passe, puis videz le presse-papiers."

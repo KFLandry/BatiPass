@@ -1,0 +1,40 @@
+@if (Fiche is null)
+{
+    <section class="sheet welcome">
+        <div>
+            <p class="eyebrow">Première visite</p>
+            <h2>Bienvenue, @Nom.Split(' ')[0]<span>.</span></h2>
+            <p>Indiquez votre raison sociale et votre SIRET pour identifier votre entreprise sur vos dossiers.</p>
+            <a class="button primary" href="/coffre-fort?modifier=true">Créer ma fiche <Icon Name="arrow" /></a>
+        </div>
+        <img src="atelier.svg" alt="" width="390" height="280" />
+    </section>
+}
+else
+{
+    <section class="sheet company-card">
+        <div class="company-summary">
+            <span class="office-mark"><Icon Name="office" /></span>
+            <div>
+                <h2>@Fiche.RaisonSociale</h2>
+                @if (!string.IsNullOrEmpty(Fiche.Metier))
+                {
+                    <p>@Fiche.Metier</p>
+                }
+            </div>
+            <a class="button dark" href="/coffre-fort?modifier=true"><Icon Name="edit" /> Modifier ma fiche</a>
+        </div>
+        <dl>
+            <div><dt>SIRET</dt><dd>@Fiche.Siret</dd></div>
+            @if (!string.IsNullOrEmpty(Fiche.EmailContact))
+            {
+                <div><dt>E-mail de contact</dt><dd>@Fiche.EmailContact</dd></div>
+            }
+        </dl>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Nom { get; set; } = "";
+    [Parameter] public FicheEntreprise? Fiche { get; set; }
+}

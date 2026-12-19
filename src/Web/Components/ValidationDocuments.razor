@@ -1,0 +1,115 @@
+@page "/admin/validation"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = Roles.AdminConformite)]
+@using System.Globalization
+@inject AdministrationApi Api
+
+<PageTitle>Validation des justificatifs · BatiPass</PageTitle>
+<main class="admin-validation">
+    <p class="eyebrow">Administration</p>
+    <h1>Validation des justificatifs</h1>
+    <p>Examinez le PDF et les dates avant de rendre une décision.</p>
+
+    @if (ErreurApi is not null)
+    {
+        <p class="vault-message error" role="alert">@ErreurApi</p>
+    }
+    else if (Erreur is not null)
+    {
+        <p class="vault-message error" role="alert">@Erreur</p>
+    }
+    else if (Decision is not null)
+    {
+        <p class="vault-message success" role="status">Décision enregistrée.</p>
+    }
+
+    @if (ErreurApi is null)
+    {
+        @if (Documents.Count == 0)
+        {
+            <section class="vault-list"><p class="vault-empty">Aucune pièce en attente.</p></section>
+        }
+        @foreach (var groupe in Documents.GroupBy(d => new { d.EntrepriseId, d.RaisonSociale }))
+        {
+            <section class="admin-company">
+                <header>
+                    <h2>@groupe.Key.RaisonSociale</h2>
+                    <span>@groupe.Count() pièce(s) en attente</span>
+                </header>
+                @foreach (var document in groupe)
+                {
+                    <article class="admin-document">
+                        <div>
+                            <strong>@LibelleType(document.Type)</strong>
+                            <span>@document.Reference · échéance @DateFr(document.DateExpiration)</span>
+                            <span class="vault-status @CssEcheance(document.EtatEcheance)">@LibelleRisque(document)</span>
+                        </div>
+                        <div class="admin-actions">
+                            <a class="example" href="@($"/admin/validation/{document.Id:D}/fichier")">Ouvrir le PDF</a>
+                            <form method="post" action="/admin/validation/decision">
+                                <AntiforgeryToken />
+                                <input type="hidden" name="Id" value="@document.Id" />
+                                <input type="hidden" name="Motif" value="" />
+                                <button class="button primary" type="submit" name="Approuver" value="true">Valider</button>
+                            </form>
+                            <form method="post" action="/admin/validation/decision">
+                                <AntiforgeryToken />
+                                <input type="hidden" name="Id" value="@document.Id" />
+                                <input type="hidden" name="Approuver" value="false" />
+                                <label>Motif du refus
+                                    <input name="Motif" required maxlength="500" />
+                                </label>
+                                <button class="button secondary" type="submit">Refuser</button>
+                            </form>
+                        </div>
+                    </article>
+                }
+            </section>
+        }
+    }
+</main>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "erreur")] private string? Erreur { get; set; }
+    [SupplyParameterFromQuery(Name = "decision")] private string? Decision { get; set; }
+    private IReadOnlyList<DocumentAdminDto> Documents { get; set; } = [];
+    private string? ErreurApi { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        HttpContext.Response.Headers.CacheControl = "private, no-store";
+        var (documents, erreur) = await Api.ListerAsync(HttpContext);
+        Documents = documents;
+        ErreurApi = erreur;
+    }
+
+    private static string DateFr(DateOnly date) =>
+        date.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("fr-FR"));
+
+    private static string LibelleType(string type) =>
+        type switch
+        {
+            TypesDocument.Urssaf => "Attestation URSSAF",
+            TypesDocument.Kbis => "Extrait Kbis",
+            TypesDocument.Decennale => "Assurance décennale",
+            TypesDocument.Cibtp => "Attestation CIBTP",
+            _ => "Justificatif",
+        };
+
+    private static string CssEcheance(EtatEcheance etat) =>
+        etat switch
+        {
+            EtatEcheance.Expire => "expired",
+            EtatEcheance.A_Renouveler => "soon",
+            _ => "",
+        };
+
+    private static string LibelleRisque(DocumentAdminDto document) =>
+        document.EtatEcheance switch
+        {
+            EtatEcheance.Expire => $"Expiré depuis {-document.JoursAvantExpiration} j",
+            EtatEcheance.A_Renouveler when document.JoursAvantExpiration == 0 => "Expire aujourd’hui",
+            EtatEcheance.A_Renouveler => $"Échéance dans {document.JoursAvantExpiration} j",
+            _ => "Dates valides",
+        };
+}

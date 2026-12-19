@@ -81,7 +81,7 @@
 .work-content { width: min(91%, 1020px); margin: clamp(32px, 5vw, 72px) auto; }
 .company-heading { justify-content: space-between; margin-bottom: 30px; }
 .company-heading h1 { font-size: clamp(32px, 3.1vw, 42px); outline: none; }
-.company-heading .example { font-size: 14px; }
+.company-form > .form-error { color: #a12d19; margin-top: 20px; font-weight: 650; }
 .sheet {
     padding: clamp(28px, 4vw, 56px);
     background: white;
@@ -107,16 +107,16 @@
 .company-card dd { margin: 5px 0 0; font-size: 17px; font-weight: 750; }
 
 @media (min-width: 801px) {
-    .workspace.compact { --rail: 82px; }
-    .compact .rail-head { padding: 0; justify-content: center; }
-    .compact .rail .brand, .compact .workspace-links span { display: none; }
-    .compact .workspace-links p { visibility: hidden; width: 0; white-space: nowrap; }
-    .compact .workspace-links a, .compact .workspace-links button { justify-content: center; padding-inline: 0; }
+    .workspace:has(.rail-head button[aria-expanded="false"]) { --rail: 82px; }
+    .workspace:has(.rail-head button[aria-expanded="false"]) .rail-head { padding: 0; justify-content: center; }
+    .workspace:has(.rail-head button[aria-expanded="false"]) .rail .brand, .workspace:has(.rail-head button[aria-expanded="false"]) .workspace-links span { display: none; }
+    .workspace:has(.rail-head button[aria-expanded="false"]) .workspace-links p { visibility: hidden; width: 0; white-space: nowrap; }
+    .workspace:has(.rail-head button[aria-expanded="false"]) .workspace-links a, .workspace:has(.rail-head button[aria-expanded="false"]) .workspace-links button { justify-content: center; padding-inline: 0; }
 }
 @media (min-width: 801px) and (max-width: 1060px) {
-    .workspace:not(.compact) .welcome { grid-template-columns: 1fr; }
-    .workspace:not(.compact) .welcome img { display: none; }
-    .workspace:not(.compact) .work-content .company-heading { flex-direction: column; align-items: start; }
+    .workspace:not(:has(.rail-head button[aria-expanded="false"])) .welcome { grid-template-columns: 1fr; }
+    .workspace:not(:has(.rail-head button[aria-expanded="false"])) .welcome img { display: none; }
+    .workspace:not(:has(.rail-head button[aria-expanded="false"])) .work-content .company-heading { flex-direction: column; align-items: start; }
 }
 @media (max-width: 800px) {
     .workspace { --bar: 68px; display: block; }
@@ -145,4 +145,41 @@
 }
 @media (max-width: 360px) {
     .workspace .sheet { padding: 18px; }
+}
+.synthese-page { display: grid; gap: 18px; }
+.synthese-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+.synthese-heading h1 { font-size: clamp(30px, 3vw, 40px); }
+.synthese-notice { padding: 16px 20px; border-left: 4px solid #c54b0e; background: #fff0e6; }
+.synthese-section h2 { margin: 0 0 18px; }
+.synthese-section dl { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 12px 24px; }
+.synthese-section dt { color: var(--text); }
+.synthese-section dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.synthese-pieces { display: grid; gap: 10px; margin-top: 20px; }
+.synthese-piece { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+.synthese-piece h3, .synthese-piece p { margin: 0; }
+.synthese-piece p { margin-top: 5px; font-size: 14px; }
+.synthese-etat { white-space: nowrap; }
+.synthese-etat.valide { color: #17643e; }
+.synthese-etat.alerte { color: #a12d19; }
+.synthese-etat.attente { color: #80530b; }
+.synthese-footer { color: var(--text); font-size: 12px; text-align: center; }
+.rapport.verifier { border-color: #b98522; background: #fffbf2; }
+@media (max-width: 650px) {
+    .synthese-heading { align-items: start; flex-direction: column; }
+    .synthese-actions, .synthese-actions .button { width: 100%; }
+    .synthese-section dl { grid-template-columns: 1fr; gap: 5px; }
+    .synthese-section dd { margin-bottom: 12px; }
+    .synthese-piece { align-items: start; flex-direction: column; }
+}
+@media print {
+    @page { margin: 16mm; }
+    body, .workspace { background: white !important; color: black; }
+    .rail, .mobile-drawer, .workspace-bar, .synthese-actions, .synthese-page > .eyebrow { display: none !important; }
+    .workspace { display: block; min-height: auto; }
+    .desk, .work-content { width: 100%; margin: 0; padding: 0; }
+    .synthese-page { gap: 10px; }
+    .synthese-heading { display: block; }
+    .synthese-page .sheet { padding: 18px; border: 1px solid #bbb; border-radius: 0; box-shadow: none; break-inside: avoid; }
+    .synthese-notice { background: white; }
+    .synthese-piece { border-radius: 0; }
 }

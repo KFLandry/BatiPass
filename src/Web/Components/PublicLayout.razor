@@ -15,6 +15,11 @@
                 {
                     <a class="button dark" href="/coffre-fort" data-enhance-nav="false"><Icon Name="user" /> Mon espace</a>
                 }
+                else if (context.User.IsInRole(Roles.AdminConformite))
+                {
+                    <a class="button dark" href="/admin/validation" data-enhance-nav="false">Validations</a>
+                    <Deconnexion />
+                }
                 else
                 {
                     <Deconnexion />

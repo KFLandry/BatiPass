@@ -30,6 +30,25 @@ public class SimulationTests
         Assert.All(AuditFacture.Simuler(facture).Controles, c => Assert.True(c.Reussi));
     }
 
+    [Theory]
+    [InlineData(3, 360)]
+    [InlineData(5, 600)]
+    public void LaRetenueDuDiagnosticPeutSuivreLeTauxDuContrat(decimal taux, decimal attendu)
+    {
+        var facture = Prive with { RetenueActive = true, MontantRetenue = attendu };
+        var rapport = AuditFacture.Simuler(facture, taux);
+        Assert.All(rapport.Controles, controle => Assert.True(controle.Reussi));
+    }
+
+    [Fact]
+    public void SansClauseDeRetenueLeDiagnosticNeComparePasDeRetenue()
+    {
+        var facture = Prive with { MontantRetenue = 500 };
+        Assert.DoesNotContain(AuditFacture.Simuler(facture).Controles, controle =>
+            controle.Titre == "Retenue de garantie"
+        );
+    }
+
     [Fact]
     public void LePriveControleTauxEtMentionIndependamment()
     {

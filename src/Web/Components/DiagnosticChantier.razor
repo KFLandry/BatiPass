@@ -1,0 +1,213 @@
+@using System.Globalization
+@inject ChantierApi Api
+@inject NavigationManager Navigation
+
+<section class="diagnostic" id="diagnostic">
+    @if (Erreur is not null)
+    {
+        <p class="vault-message error" role="alert">@Erreur</p>
+    }
+    @if (Historique.Length > 0)
+    {
+        var dernier = Historique[0];
+        var situationsRecevables = Historique.Where(r => r.Conforme).ToArray();
+        var cumul = situationsRecevables.FirstOrDefault()?.Situation.Avancement ?? 0;
+        <div class="suivi">
+            <div class="suivi-ligne">
+                <h2>Avancement sans blocage</h2>
+                <strong>@cumul.ToString("0.##", Fr) %</strong>
+            </div>
+            <progress aria-label="Avancement sans blocage" max="100"
+                      value="@cumul.ToString(CultureInfo.InvariantCulture)"></progress>
+            <div class="suivi-ligne">
+                <span>Situations sans blocage · @situationsRecevables.Length</span>
+                <span>Total HT sans blocage · <b>@situationsRecevables.Sum(r => r.Situation.MontantHt).ToString("C2", Fr)</b></span>
+            </div>
+        </div>
+        <section class="rapport @ClasseRapport(dernier)">
+            <h2><strong>@LibelleRapport(dernier) · @dernier.Situation.Avancement %</strong></h2>
+            <p>Dernier essai
+                · @dernier.Situation.DateFacture.ToString("dd/MM/yyyy") · @dernier.Situation.MontantHt.ToString("C2", Fr) HT @dernier.Situation.Numero</p>
+            @if (dernier.Anomalies.Length > 0)
+            {
+                @foreach (var groupe in dernier.Anomalies.GroupBy(a => a.Severite).OrderBy(g => Priorite(g.Key)))
+                {
+                    <div class="niveau">
+                        <h3>@(groupe.Key == "Bloquante" ? "À corriger pour avancer" : groupe.Key) (@groupe.Count())</h3>
+                        <ul class="corrections">
+                            @foreach (var anomalie in groupe)
+                            {
+                                <li><b>@anomalie.Titre</b> — @anomalie.Correction</li>
+                            }
+                        </ul>
+                    </div>
+                }
+                @if (dernier.Anomalies.Any(a => a.Titre is "Contrôle URSSAF" or "Échéance URSSAF" or "Assurance décennale"))
+                {
+                    <a class="example" href="/coffre-fort/documents">Voir mes justificatifs</a>
+                }
+            }
+        </section>
+    }
+    <form class="sheet chantier-form" method="post" @formname="audit" @onsubmit="AuditerAsync">
+        <AntiforgeryToken/>
+        <h2>@(Correction ? "Corriger la situation" : "Nouvelle situation")</h2>
+        <div class="vault-upload-grid">
+            <label>Date de facturation<input type="date" name="DateFacture" required value="@DateFacture"/></label>
+            <label>Numéro de facture (facultatif)<input name="Numero" maxlength="80" value="@Numero"/></label>
+            <label>Avancement cumulé (%)<input type="number" step="0.01" min="0" name="Avancement" required
+                                               value="@Avancement"/></label>
+            <label>Montant facturé HT (€)<input type="number" step="0.01" min="0.01" name="FactureHt" required
+                                                value="@FactureHt"/></label>
+            @if (Prive || Chantier.AutoliquidationRequise == true)
+            {
+                <label>TVA (%)<input type="number" step="0.01" min="0" max="100" name="Tva" required
+                                     value="@Tva"/></label>
+                <label class="chantier-check"><input type="checkbox" name="Mention" value="true" checked="@Mention"/>
+                    Mention « Autoliquidation » présente</label>
+            }
+            @if (Chantier.RetenueActive && !Chantier.RetenueParCaution)
+            {
+                <label>Retenue sur la facture (€) · taux au contrat (@Chantier.TauxRetenue.ToString("0.##", Fr) %)<input
+                        type="number" step="0.01" min="0" name="Retenue" required value="@Retenue"/></label>
+            }
+        </div>
+        <button class="button primary"
+                type="submit">@(Correction ? "Relancer le diagnostic" : "Lancer le diagnostic") <Icon Name="arrow"/>
+        </button>
+    </form>
+    @if (Historique.Length > 0)
+    {
+        <details class="archives">
+            <summary>Historique des diagnostics (@Historique.Length)</summary>
+            @foreach (var groupe in Historique.GroupBy(r => r.Situation.Avancement))
+            {
+                <details class="etape">
+                    @{
+                        var dernierDuGroupe = groupe.OrderByDescending(r => r.Id).First();
+                    }
+                    <summary>@groupe.Key % · @LibelleRapport(dernierDuGroupe) · @groupe.Count() @(groupe.Count() > 1 ? "essais" : "essai")</summary>
+                    @foreach (var rapport in groupe)
+                    {
+                        var s = rapport.Situation;
+                        <details class="rapport @ClasseRapport(rapport)">
+                            <summary>
+                                <strong>@LibelleRapport(rapport)</strong>
+                                · @s.Avancement %
+                                · @s.DateFacture.ToString("dd/MM/yyyy") · @s.MontantHt.ToString("C2", Fr) HT @s.Numero
+                            </summary>
+                            <p>Contrôle du @rapport.DateAuditUtc.ToLocalTime().ToString("dd/MM/yyyy à HH:mm:ss")
+                                @if (s.TauxTva is decimal tva)
+                                {
+                                    <span> · TVA @tva % · Autoliquidation @(s.MentionAutoliquidation ? "indiquée" : "absente")</span>
+                                }
+                                @if (s.MontantRetenue is decimal retenue)
+                                {
+                                    <span> · Retenue @retenue.ToString("C2", Fr)
+                                        @if (rapport.Contexte.TauxRetenue is decimal taux)
+                                        {
+                                            <span>(@taux.ToString("0.##", Fr) % au contrat)</span>
+                                        }
+                                    </span>
+                                }
+                            </p>
+                            @foreach (var anomalie in rapport.Anomalies)
+                            {
+                                <div class="anomalie">
+                                    <strong>@anomalie.Titre · @anomalie.Severite</strong>
+                                    <p>@anomalie.Explication @anomalie.Correction</p>
+                                </div>
+                            }
+                        </details>
+                    }
+                </details>
+            }
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public ChantierDto Chantier { get; set; } = default!;
+    [CascadingParameter] private HttpContext Context { get; set; } = default!;
+    [SupplyParameterFromForm] private string? DateFacture { get; set; }
+    [SupplyParameterFromForm] private string? Numero { get; set; }
+    [SupplyParameterFromForm] private string? Avancement { get; set; }
+    [SupplyParameterFromForm] private string? FactureHt { get; set; }
+    [SupplyParameterFromForm] private string? Tva { get; set; }
+    [SupplyParameterFromForm] private string? Retenue { get; set; }
+    [SupplyParameterFromForm] private bool Mention { get; set; }
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private DiagnosticDto[] Historique = [];
+    private bool Prive => Chantier.TypeMarche == "PriveB2B";
+    private bool Correction => Historique.FirstOrDefault()?.Conforme == false;
+    private string? Erreur;
+
+    private static int Priorite(string severite) => severite switch
+    {
+        "Bloquante" => 0,
+        "Attention" => 1,
+        _ => 2
+    };
+
+    private static string LibelleRapport(DiagnosticDto rapport) =>
+        rapport.Anomalies.Select(a => Priorite(a.Severite)).DefaultIfEmpty(3).Min() switch
+        {
+            0 => "Bloquée",
+            1 when rapport.Conforme => "Attention",
+            3 when rapport.Conforme => "Conforme",
+            _ => "À vérifier"
+        };
+
+    private static string ClasseRapport(DiagnosticDto rapport) =>
+        LibelleRapport(rapport) switch
+        {
+            "Bloquée" => "bloque",
+            "Attention" => "attention",
+            "Conforme" => "ok",
+            _ => "verifier"
+        };
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var response = await Api.HistoriqueAsync(Context, Chantier.Id);
+        if (!response.IsSuccessStatusCode)
+        {
+            Erreur = await Api.MessageErreurAsync(response, Context.RequestAborted);
+            return;
+        }
+
+        Historique = await response.Content.ReadFromJsonAsync<DiagnosticDto[]>(Context.RequestAborted) ?? [];
+        if (Context.Request.HasFormContentType && Context.Request.Form.ContainsKey("DateFacture"))
+            return;
+
+        var s = Correction ? Historique[0].Situation : null;
+        DateFacture = (s?.DateFacture ?? DateOnly.FromDateTime(DateTime.Today)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Numero = s?.Numero;
+        Avancement = s?.Avancement.ToString(CultureInfo.InvariantCulture);
+        FactureHt = s?.MontantHt.ToString(CultureInfo.InvariantCulture);
+        Tva = s?.TauxTva?.ToString(CultureInfo.InvariantCulture);
+        Mention = s?.MentionAutoliquidation ?? false;
+        Retenue = s?.MontantRetenue?.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static decimal? Nombre(string? valeur) =>
+        decimal.TryParse(valeur, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var n) ? n : null;
+
+    private async Task AuditerAsync()
+    {
+        if (!DateOnly.TryParseExact(DateFacture, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            || Nombre(Avancement) is not decimal cumul || Nombre(FactureHt) is not decimal ht)
+        {
+            Erreur = "Vérifiez la date, le montant et l’avancement.";
+            return;
+        }
+
+        var saisie = new SituationSaisie(date, cumul, ht, Nombre(Tva), Mention, Nombre(Retenue), Numero);
+        using var response = await Api.AuditerAsync(Context, Chantier.Id, saisie);
+        if (response.IsSuccessStatusCode)
+            Navigation.NavigateTo($"/chantiers/{Chantier.Id:D}#diagnostic", forceLoad: true);
+        else
+            Erreur = await Api.MessageErreurAsync(response, Context.RequestAborted);
+    }
+
+}

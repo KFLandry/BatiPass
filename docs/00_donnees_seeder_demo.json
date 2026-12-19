@@ -1,0 +1,106 @@
+{
+  "dateDemo": "2026-12-14",
+  "entrepriseSousTraitante": {
+    "raisonSociale": "K.M. ÉLECTRICITÉ SARL",
+    "gerant": "Karim Mansouri",
+    "siren": "914820352",
+    "siret": "91482035200013",
+    "codeApe": "43.21A",
+    "corpsMetier": "Électricité courants forts / courants faibles",
+    "effectif": 6,
+    "adresse": "18 Rue des Artisans, 59000 Lille",
+    "emailContact": "contact@km-electricite-demo.fr"
+  },
+  "documentsVigilance": [
+    {
+      "fichier": "01_URSSAF_Attestation_Vigilance_EXPIREE.pdf",
+      "typeDocument": "URSSAF",
+      "reference": "ATT-URSSAF-2026-0610-441",
+      "codeSecurite": "K8M4P9X2Q7R1T5W",
+      "dateEmission": "2026-06-10",
+      "dateExpiration": "2026-12-10",
+      "statutDemoInitial": "Expire"
+    },
+    {
+      "fichier": "02_URSSAF_Attestation_Vigilance_VALIDE_NOUVELLE.pdf",
+      "typeDocument": "URSSAF",
+      "reference": "ATT-URSSAF-2026-1214-892",
+      "codeSecurite": "N3V7B9C2F5H8L4Z",
+      "dateEmission": "2026-12-14",
+      "dateExpiration": "2027-06-14",
+      "statutDemoAction": "A uploader en live par SousTraitant -> EnAttente -> Valide par AdminConformite"
+    },
+    {
+      "fichier": "03_KBIS_Extrait_Infogreffe_VALIDE.pdf",
+      "typeDocument": "Kbis",
+      "reference": "KBIS-LM-9X42-2026",
+      "dateEmission": "2026-11-02",
+      "dateExpiration": "2027-02-02",
+      "statutDemoInitial": "Valide"
+    },
+    {
+      "fichier": "04_DECENNALE_Attestation_Assurance_EXPIRE_BIENTOT.pdf",
+      "typeDocument": "Decennale",
+      "reference": "DEC-59-2026-88412",
+      "dateEmission": "2026-01-02",
+      "dateExpiration": "2026-12-31",
+      "statutDemoInitial": "ExpireBientot (J-17)"
+    },
+    {
+      "fichier": "05_CIBTP_Attestation_Conges_Payes_VALIDE.pdf",
+      "typeDocument": "CIBTP",
+      "reference": "CIBTP-2026-T4-7712",
+      "dateEmission": "2026-10-01",
+      "dateExpiration": "2027-03-31",
+      "statutDemoInitial": "Valide"
+    }
+  ],
+  "chantiers": [
+    {
+      "nomChantier": "Résidence Les Tilleuls — Lot 08 Électricité",
+      "clientNom": "NORD BÂTIMENT GÉNÉRAL SAS",
+      "clientSiret": "82351094600028",
+      "typeMarche": "PriveB2B",
+      "montantMarcheHT": 45000.0,
+      "avancementPrecedentPourcent": 60,
+      "retenueGarantieActive": true,
+      "factureTestNonConforme": {
+        "fichier": "06_FACTURE_Situation3_NON_CONFORME.pdf",
+        "numeroFacture": "SIT-2026-003",
+        "dateFacture": "2026-12-14",
+        "pourcentageAvancement": 100,
+        "montantHT": 18000.0,
+        "tauxTvaApplique": 20.0,
+        "mentionAutoliquidation": false,
+        "montantRetenueGarantie": 0.0,
+        "anomaliesAttendues": [
+          "URSSAF expirée au 10/12/2026",
+          "TVA 20 % facturée au lieu de 0 % (autoliquidation B2B)",
+          "Mention légale art. 283-2 nonies CGI absente",
+          "Retenue de garantie 5 % (900 €) non appliquée"
+        ]
+      },
+      "factureTestConforme": {
+        "fichier": "07_FACTURE_Situation3_CONFORME_CORRIGEE.pdf",
+        "numeroFacture": "SIT-2026-003-REV1",
+        "dateFacture": "2026-12-14",
+        "pourcentageAvancement": 100,
+        "montantHT": 18000.0,
+        "tauxTvaApplique": 0.0,
+        "mentionAutoliquidation": true,
+        "montantRetenueGarantie": 900.0
+      }
+    },
+    {
+      "nomChantier": "Réhabilitation Groupe Scolaire Jean Jaurès — Lot 04 Électricité",
+      "clientNom": "Commune de Villeneuve-Demo",
+      "clientSiret": "21590642100015",
+      "typeMarche": "PublicChorus",
+      "montantMarcheHT": 28500.0,
+      "codeServiceChorus": "SERV-TRAVAUX-BAT",
+      "numeroEngagement": "ENG-2026-04182",
+      "retenueGarantieActive": true,
+      "fichierDC4": "08_DC4_Declaration_Sous_Traitance_PRE_REMPLI.pdf"
+    }
+  ]
+}

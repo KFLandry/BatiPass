@@ -1,6 +1,6 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var database = builder.AddSqlServer("sql").WithDataVolume().AddDatabase("batipass");
+var database = builder.AddPostgres("postgres").WithDataVolume().AddDatabase("batipass");
 
 var keycloak = builder
     .AddKeycloak("keycloak", 8090)

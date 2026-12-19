@@ -1,0 +1,9 @@
+<button type="button" class="icon-btn" @onclick="() => compact = !compact"
+        aria-label="@(compact ? "Développer le menu" : "Réduire le menu")"
+        aria-expanded="@(compact ? "false" : "true")">
+    <Icon Name="panel" />
+</button>
+
+@code {
+    private bool compact;
+}

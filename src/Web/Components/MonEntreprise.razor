@@ -1,138 +1,95 @@
 @page "/coffre-fort"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = Roles.SousTraitant)]
 @layout EspaceLayout
-@rendermode InteractiveServer
+@inject EntrepriseApi Api
 
 <PageTitle>Mon entreprise · BatiPass</PageTitle>
 <Espace Nom="@nom">
     <div class="company-heading">
-        <h1 tabindex="-1" @ref="heading">Mon entreprise</h1>
-        @if (draft is null)
-        {
-            <button type="button" class="example" @onclick="BasculerExemple">
-                <Icon Name="@(fiche is null ? "play" : "reset")" />
-                @(fiche is null ? "Voir une fiche exemple" : "Revoir la première visite")
-            </button>
-        }
+        <h1>Mon entreprise</h1>
     </div>
 
-    @if (draft is not null)
+    @if (edition)
     {
-        <form class="sheet company-form" @onsubmit="Apercu" @onsubmit:preventDefault autocomplete="off">
-            <h2>@(fiche is null ? "Renseigner mon entreprise" : "Modifier ma fiche")</h2>
-            <p>Utilisez des données fictives. Cet aperçu s’efface en quittant la page.</p>
+        <form class="sheet company-form" method="post" @formname="entreprise" @onsubmit="Enregistrer">
+            <AntiforgeryToken />
+            <h2>Identité de l’entreprise</h2>
+            <p>Recopiez les informations qui figurent sur votre facture ou votre attestation.</p>
             <div class="form-grid">
                 <label>Raison sociale
-                    <input @ref="premierChamp" @bind="draft.Nom" required maxlength="100" pattern=".*\S.*" placeholder="Ex. Atelier Volta" />
+                    <input name="RaisonSociale" value="@RaisonSociale" required maxlength="200" autocomplete="organization" placeholder="Ex. K.M. ÉLECTRICITÉ SARL" />
                 </label>
                 <label>SIRET
-                    <input @bind="draft.Siret" required inputmode="numeric" pattern="[0-9]{14}" maxlength="14" title="14 chiffres sans espaces" placeholder="14 chiffres sans espaces" />
-                </label>
-                <label>Corps de métier
-                    <input @bind="draft.Metier" required maxlength="80" pattern=".*\S.*" placeholder="Ex. Électricité générale" />
-                </label>
-                <label>E-mail de contact
-                    <input @bind="draft.Email" required type="email" maxlength="150" placeholder="contact@exemple.fr" />
+                    <input name="Siret" value="@Siret" required inputmode="numeric" maxlength="24" placeholder="14 chiffres, avec ou sans espaces" />
                 </label>
             </div>
+            @if (erreur is not null)
+            {
+                <p class="form-error" role="alert">@erreur</p>
+            }
             <div class="actions">
-                <button class="button primary" type="submit">Afficher ma fiche <Icon Name="arrow" /></button>
-                <button class="example" type="button" @onclick="Annuler">Annuler</button>
+                <button class="button primary" type="submit">Enregistrer <Icon Name="arrow" /></button>
+                <a class="example" href="/coffre-fort">Annuler</a>
             </div>
         </form>
     }
-    else if (fiche is null)
+    else if (erreur is not null)
     {
-        <section class="sheet welcome">
+        <section class="sheet welcome" role="alert">
             <div>
-                <p class="eyebrow">Première visite</p>
-                <h2>Bienvenue, @prenom<span>.</span></h2>
-                <p>Créez la fiche de votre entreprise pour retrouver vos coordonnées et votre SIRET au même endroit.</p>
-                <button class="button primary" type="button" @onclick="Modifier">Renseigner mon entreprise <Icon Name="arrow" /></button>
+                <h2>Fiche indisponible</h2>
+                <p>@erreur</p>
+                <a class="button primary" href="/coffre-fort" data-enhance-nav="false">Réessayer</a>
             </div>
-            <img src="atelier.svg" alt="" width="390" height="280" />
         </section>
-        <p class="sheet-note"><Icon Name="report" /> Utilisez des données fictives. La fiche reste temporaire.</p>
     }
-    else
+    else if (charge)
     {
-        <section class="sheet company-card">
-            <div class="company-summary">
-                <span class="office-mark"><Icon Name="office" /></span>
-                <div><h2>@fiche.Nom</h2><p>@fiche.Metier</p></div>
-                <button type="button" class="button dark" @onclick="Modifier"><Icon Name="edit" /> Modifier ma fiche</button>
-            </div>
-            <dl>
-                <div><dt>Raison sociale</dt><dd>@fiche.Nom</dd></div>
-                <div><dt>SIRET</dt><dd>@fiche.Siret</dd></div>
-                <div><dt>Corps de métier</dt><dd>@fiche.Metier</dd></div>
-                <div><dt>E-mail de contact</dt><dd>@fiche.Email</dd></div>
-            </dl>
-        </section>
-        <p class="sheet-note"><Icon Name="report" /> Cet aperçu s’efface en quittant la page.</p>
+        @if (enregistre)
+        {
+            <p role="status" class="sheet-note">Votre fiche a été enregistrée.</p>
+        }
+        <FicheEntrepriseVue Nom="@nom" Fiche="@fiche" />
     }
 </Espace>
 
 @code {
-    [CascadingParameter] private Task<AuthenticationState> Session { get; set; } = default!;
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "modifier")] private bool Modifier { get; set; }
+    [SupplyParameterFromForm] private string? RaisonSociale { get; set; }
+    [SupplyParameterFromForm] private string? Siret { get; set; }
     private string nom = "";
-    private string prenom = "";
+    private bool charge, edition, enregistre;
+    private FicheEntreprise? fiche;
+    private string? erreur;
 
     protected override async Task OnInitializedAsync()
     {
-        var user = (await Session).User;
+        HttpContext.Response.Headers.CacheControl = "private, no-store";
+        var user = HttpContext.User;
         nom = user.Identity?.Name ?? user.FindFirst("preferred_username")?.Value ?? "Sous-traitant";
-        prenom = nom.Split(' ')[0];
-    }
-
-    private sealed record FicheApercu
-    {
-        public string Nom { get; set; } = "";
-        public string Siret { get; set; } = "";
-        public string Metier { get; set; } = "";
-        public string Email { get; set; } = "";
-    }
-
-    private FicheApercu? fiche, draft;
-    private ElementReference heading, premierChamp;
-    private bool changerFocus;
-
-    private void Modifier()
-    {
-        draft = fiche is null ? new() : fiche with { };
-        changerFocus = true;
-    }
-
-    private void Annuler()
-    {
-        draft = null;
-        changerFocus = true;
-    }
-
-    private void Apercu()
-    {
-        fiche = draft;
-        Annuler();
-    }
-
-    private void BasculerExemple()
-    {
-        fiche = fiche is null ? new()
+        if (HttpMethods.IsPost(HttpContext.Request.Method))
         {
-            Nom = "Atelier Volta",
-            Metier = "Électricité générale",
-            Siret = "12345678900007",
-            Email = "contact@atelier-volta.example"
-        } : null;
-        changerFocus = true;
+            edition = true;
+            return;
+        }
+
+        (fiche, erreur) = await Api.EnvoyerAsync(HttpContext);
+        charge = true;
+        edition = Modifier && erreur is null;
+        RaisonSociale = fiche?.RaisonSociale;
+        Siret = fiche?.Siret;
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private async Task Enregistrer()
     {
-        if (changerFocus)
+        var saisie = new IdentiteEntreprise(RaisonSociale ?? "", Siret ?? "");
+        (fiche, erreur) = await Api.EnvoyerAsync(HttpContext, saisie);
+        if (fiche is not null)
         {
-            changerFocus = false;
-            await (draft is null ? heading : premierChamp).FocusAsync();
+            edition = false;
+            charge = true;
+            enregistre = true;
         }
     }
 }

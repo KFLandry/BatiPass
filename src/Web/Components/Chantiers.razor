@@ -1,0 +1,231 @@
+@page "/chantiers"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = Roles.SousTraitant)]
+@layout EspaceLayout
+@using System.Globalization
+@inject ChantierApi Api
+@inject NavigationManager Navigation
+
+<PageTitle>Mes chantiers · BatiPass</PageTitle>
+<Espace Nom="@Nom">
+    <div class="vault">
+        <p class="eyebrow">Mon activité</p>
+        <h1>Mes chantiers</h1>
+        <p class="vault-context">Retrouvez les paramètres de vos marchés pour préparer vos situations.</p>
+
+        @if (ErreurApi is not null)
+        {
+            <p class="vault-message error" role="alert">@ErreurApi</p>
+        }
+        else if (Erreur is not null)
+        {
+            <p class="vault-message error" role="alert">@Erreur</p>
+        }
+
+        @if (ErreurApi is null)
+        {
+            <section class="vault-list chantier-list">
+                @foreach (var chantier in ListeChantiers)
+                {
+                    <a class="chantier-row" href="@($"/chantiers/{chantier.Id:D}")">
+                        <span>
+                            <strong>@chantier.Nom</strong>
+                            <small>@chantier.ClientNom · @chantier.ClientSiret</small>
+                        </span>
+                        <span class="chantier-market">@LibelleMarche(chantier.TypeMarche)</span>
+                        <strong>@Montant(chantier.MontantHt)</strong>
+                        <Icon Name="arrow" />
+                    </a>
+                }
+                @if (ListeChantiers.Count == 0)
+                {
+                    <p class="vault-empty">Aucun chantier. Créez votre premier dossier ci-dessous.</p>
+                }
+            </section>
+
+            <form class="sheet chantier-form" method="post" @formname="creer-chantier" @onsubmit="CreerAsync">
+                <AntiforgeryToken />
+                <h2>Créer un chantier</h2>
+                <div class="vault-upload-grid">
+                    <label>Nom du chantier
+                        <input name="NomChantier" required maxlength="160" value="@NomChantier" />
+                    </label>
+                    <label>Type de marché
+                        <select name="TypeMarche" value="@TypeMarche">
+                            <option value="PriveB2B">Privé</option>
+                            <option value="PublicChorus">Public · Chorus Pro</option>
+                        </select>
+                    </label>
+                    <label>Client
+                        <input name="ClientNom" required maxlength="200" value="@ClientNom" />
+                    </label>
+                    <label>SIRET du client
+                        <input name="ClientSiret" required inputmode="numeric" maxlength="24" value="@ClientSiret" />
+                    </label>
+                    <label>Montant du marché HT
+                        <input name="MontantHt" type="number" min="0.01" step="0.01" required value="@MontantHt" />
+                    </label>
+                    <label>Date de signature du contrat
+                        <input name="DateSignatureContrat" type="date" value="@DateSignatureContrat" />
+                    </label>
+                    <label>Fin prévisionnelle (facultatif)
+                        <input name="DateFinPrevue" type="date" value="@DateFinPrevue" />
+                    </label>
+                    <label>Ouverture du chantier (facultatif)
+                        <input name="DateOuvertureTravaux" type="date" value="@DateOuvertureTravaux" />
+                    </label>
+                    <label>Assurance décennale exigée au contrat
+                        <select name="AssuranceDecennaleRequise" value="@AssuranceDecennaleRequise">
+                            <option value="">À vérifier</option>
+                            <option value="true">Oui</option>
+                            <option value="false">Non</option>
+                        </select>
+                    </label>
+                    <label>Autoliquidation applicable
+                        <select name="AutoliquidationRequise" value="@AutoliquidationRequise">
+                            <option value="">À vérifier</option>
+                            <option value="true">Oui</option>
+                            <option value="false">Non</option>
+                        </select>
+                    </label>
+                    <label>Taux de retenue (%)
+                        <input name="TauxRetenue" type="number" min="0" max="5" step="0.01" value="@TauxRetenue" />
+                    </label>
+                    <label class="chantier-check">
+                        <input name="RetenueActive" type="checkbox" value="true" checked="@RetenueActive" />
+                        Retenue de garantie active
+                    </label>
+                    <label class="chantier-check">
+                        <input name="RetenueParCaution" type="checkbox" value="true" checked="@RetenueParCaution" />
+                        Retenue remplacée par une caution
+                    </label>
+                    <label>Code service Chorus Pro (facultatif)
+                        <input name="CodeServiceChorus" maxlength="100" value="@CodeServiceChorus" />
+                    </label>
+                    <label>Numéro d’engagement (facultatif)
+                        <input name="NumeroEngagement" maxlength="100" value="@NumeroEngagement" />
+                    </label>
+                </div>
+                <button class="button primary" type="submit">Créer le chantier <Icon Name="arrow" /></button>
+            </form>
+        }
+    </div>
+</Espace>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm] private string? NomChantier { get; set; }
+    [SupplyParameterFromForm] private string? ClientNom { get; set; }
+    [SupplyParameterFromForm] private string? ClientSiret { get; set; }
+    [SupplyParameterFromForm] private string? TypeMarche { get; set; }
+    [SupplyParameterFromForm] private string? MontantHt { get; set; }
+    [SupplyParameterFromForm] private string? TauxRetenue { get; set; }
+    [SupplyParameterFromForm] private string? DateSignatureContrat { get; set; }
+    [SupplyParameterFromForm] private string? DateFinPrevue { get; set; }
+    [SupplyParameterFromForm] private string? DateOuvertureTravaux { get; set; }
+    [SupplyParameterFromForm] private string? AssuranceDecennaleRequise { get; set; }
+    [SupplyParameterFromForm] private string? AutoliquidationRequise { get; set; }
+    [SupplyParameterFromForm] private bool RetenueActive { get; set; }
+    [SupplyParameterFromForm] private bool RetenueParCaution { get; set; }
+    [SupplyParameterFromForm] private string? CodeServiceChorus { get; set; }
+    [SupplyParameterFromForm] private string? NumeroEngagement { get; set; }
+    private IReadOnlyList<ChantierDto> ListeChantiers { get; set; } = [];
+    private string? ErreurApi { get; set; }
+    private string? Erreur { get; set; }
+    private string Nom => HttpContext.User.Identity?.Name
+        ?? HttpContext.User.FindFirst("preferred_username")?.Value
+        ?? "Sous-traitant";
+
+    protected override async Task OnInitializedAsync()
+    {
+        HttpContext.Response.Headers.CacheControl = "private, no-store";
+        if (HttpMethods.IsPost(HttpContext.Request.Method))
+            return;
+
+        TypeMarche = "PriveB2B";
+        TauxRetenue = "5";
+        RetenueActive = true;
+        DateSignatureContrat = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        AssuranceDecennaleRequise = "";
+        AutoliquidationRequise = "";
+        var (chantiers, erreur) = await Api.ListerAsync(HttpContext);
+        ListeChantiers = chantiers;
+        ErreurApi = erreur;
+    }
+
+    private async Task CreerAsync()
+    {
+        if (
+            !decimal.TryParse(MontantHt, NumberStyles.Number, CultureInfo.InvariantCulture, out var montant)
+            || !decimal.TryParse(TauxRetenue, NumberStyles.Number, CultureInfo.InvariantCulture, out var taux)
+            || !LireDate(DateSignatureContrat, out var dateSignature)
+            || !LireDate(DateFinPrevue, out var dateFin)
+            || !LireDate(DateOuvertureTravaux, out var ouvertureTravaux)
+        )
+        {
+            Erreur = "Vérifiez les dates, le montant HT et le taux de retenue.";
+            return;
+        }
+
+        var saisie = new ChantierSaisie(
+            NomChantier ?? "",
+            ClientNom ?? "",
+            ClientSiret ?? "",
+            TypeMarche ?? "",
+            montant,
+            RetenueActive,
+            taux,
+            CodeServiceChorus,
+            NumeroEngagement,
+            dateSignature,
+            dateFin,
+            ouvertureTravaux,
+            LireOption(AssuranceDecennaleRequise),
+            LireOption(AutoliquidationRequise),
+            RetenueParCaution
+        ).Normaliser();
+        if (saisie.Valider() is string erreur)
+        {
+            Erreur = erreur;
+            return;
+        }
+
+        using var response = await Api.CreerAsync(HttpContext, saisie);
+        if (response.IsSuccessStatusCode)
+        {
+            var chantier = await response.Content.ReadFromJsonAsync<ChantierDto>(
+                HttpContext.RequestAborted
+            );
+            if (chantier is not null)
+            {
+                Navigation.NavigateTo($"/chantiers/{chantier.Id:D}", forceLoad: true);
+                return;
+            }
+        }
+        Erreur = await Api.MessageErreurAsync(response, HttpContext.RequestAborted);
+    }
+
+    private static string Montant(decimal montant) =>
+        montant.ToString("C0", CultureInfo.GetCultureInfo("fr-FR"));
+
+    private static string LibelleMarche(string marche) =>
+        marche == "PublicChorus" ? "Marché public" : "Marché privé";
+
+    private static bool LireDate(string? valeur, out DateOnly? date)
+    {
+        date = null;
+        if (string.IsNullOrWhiteSpace(valeur))
+            return true;
+        if (!DateOnly.TryParseExact(valeur, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var resultat))
+            return false;
+        date = resultat;
+        return true;
+    }
+
+    private static bool? LireOption(string? valeur) =>
+        valeur switch
+        {
+            "true" => true,
+            "false" => false,
+            _ => null,
+        };
+}

@@ -1,0 +1,197 @@
+@page "/coffre-fort/documents"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = Roles.SousTraitant)]
+@layout EspaceLayout
+@using System.Globalization
+@inject DocumentApi Api
+
+<PageTitle>Mes justificatifs · BatiPass</PageTitle>
+<Espace Nom="@Nom">
+    <div class="vault">
+        <p class="eyebrow">Coffre-fort</p>
+        <h1>Mes justificatifs</h1>
+        <p class="vault-context">Déposez un PDF pour renouveler ou ajouter une attestation. Seuls vos documents sont visibles ici.</p>
+
+        @if (ErreurApi is not null)
+        {
+            <p class="vault-message error" role="alert">@ErreurApi</p>
+        }
+        else if (Erreur is not null)
+        {
+            <p class="vault-message error" role="alert">@Erreur</p>
+        }
+        else if (Depose is not null)
+        {
+            <p class="vault-message success" role="status">Le justificatif a été déposé. Il est en attente de vérification.</p>
+        }
+
+        <form class="vault-upload" method="post" action="/coffre-fort/documents/deposer" enctype="multipart/form-data">
+            <AntiforgeryToken />
+            <h2>Déposer ou renouveler une pièce</h2>
+            <div class="vault-upload-grid">
+                <label>Type de justificatif
+                    <select name="Type" required>
+                        @foreach (var type in TypesDocument.Tous)
+                        {
+                            <option value="@type">@LibelleType(type)</option>
+                        }
+                    </select>
+                </label>
+                <label>Référence
+                    <input name="Reference" required maxlength="100" />
+                </label>
+                <label>Date d’émission
+                    <input type="date" name="DateEmission" max="@DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+                </label>
+                <label>Date d’expiration
+                    <input type="date" name="DateExpiration" required />
+                </label>
+                <label class="vault-file">Fichier PDF (10 Mo maximum)
+                    <input type="file" name="Fichier" accept="application/pdf,.pdf" required />
+                </label>
+            </div>
+            <button class="button primary" type="submit">Déposer le justificatif <Icon Name="arrow" /></button>
+        </form>
+
+        <nav class="vault-filters" aria-label="Filtrer les justificatifs">
+            @foreach (var filtre in Filtres)
+            {
+                <a href="@filtre.Url" aria-current="@(Actif == filtre ? "page" : null)">
+                    @filtre.Libelle <span>@Documents.Count(d => Correspond(d, filtre))</span>
+                </a>
+            }
+        </nav>
+
+        @if (ErreurApi is null)
+        {
+            <div class="vault-list">
+                @foreach (var piece in Documents.Where(d => Correspond(d, Actif)))
+                {
+                    <details class="vault-item @CssEcheance(piece.EtatEcheance)" name="justificatif" @key="piece.Id">
+                        <summary>
+                            <span class="vault-icon"><Icon Name="@Icone(piece.Type)" /></span>
+                            <span class="vault-name">
+                                <strong>@LibelleType(piece.Type)</strong>
+                                <span>@piece.Reference</span>
+                            </span>
+                            <span class="vault-date">Échéance <strong>@DateFr(piece.DateExpiration)</strong></span>
+                            <span class="vault-status">@LibelleEcheance(piece)</span>
+                            <Icon Name="down" />
+                        </summary>
+                        <div class="vault-info">
+                            <dl>
+                                <div><dt>Référence</dt><dd>@piece.Reference</dd></div>
+                                <div><dt>Émise le</dt><dd>@DateFr(piece.DateEmission)</dd></div>
+                                <div><dt>Vérification</dt><dd>@LibelleValidation(piece.StatutValidation)</dd></div>
+                                @if (piece.RemplaceDocumentId is not null)
+                                {
+                                    <div><dt>Historique</dt><dd>Renouvellement d’une pièce précédente</dd></div>
+                                }
+                            </dl>
+                            @if (piece.MotifRefus is not null)
+                            {
+                                <p class="form-error">Motif du refus : @piece.MotifRefus</p>
+                            }
+                            <a class="example" href="@($"/coffre-fort/documents/{piece.Id:D}/fichier")">Télécharger le PDF</a>
+                        </div>
+                    </details>
+                }
+                @if (Documents.Count == 0)
+                {
+                    <p class="vault-empty">Aucun justificatif enregistré. Déposez votre première pièce ci-dessus.</p>
+                }
+                else if (!Documents.Any(d => Correspond(d, Actif)))
+                {
+                    <p class="vault-empty">Aucun justificatif ne correspond à ce filtre.</p>
+                }
+            </div>
+        }
+    </div>
+</Espace>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "filtre")] private string? Filtre { get; set; }
+    [SupplyParameterFromQuery(Name = "erreur")] private string? Erreur { get; set; }
+    [SupplyParameterFromQuery(Name = "depose")] private string? Depose { get; set; }
+    private IReadOnlyList<DocumentVigilanceDto> Documents { get; set; } = [];
+    private string? ErreurApi { get; set; }
+    private string Nom => HttpContext.User.Identity?.Name
+        ?? HttpContext.User.FindFirst("preferred_username")?.Value
+        ?? "Sous-traitant";
+
+    private sealed record Vue(string Libelle, string? Code, bool? ARenouveler)
+    {
+        public string Url => Code is null
+            ? "/coffre-fort/documents"
+            : $"/coffre-fort/documents?filtre={Code}";
+    }
+
+    private static readonly Vue[] Filtres =
+    [
+        new("Tous", null, null),
+        new("À renouveler", "renouveler", true),
+        new("Valides", "valides", false),
+    ];
+
+    private Vue Actif => Filtres.FirstOrDefault(f => f.Code == Filtre) ?? Filtres[0];
+
+    protected override async Task OnInitializedAsync()
+    {
+        HttpContext.Response.Headers.CacheControl = "private, no-store";
+        var (documents, erreur) = await Api.ListerAsync(HttpContext);
+        Documents = documents;
+        ErreurApi = erreur;
+    }
+
+    private static bool Correspond(DocumentVigilanceDto document, Vue vue) =>
+        vue.ARenouveler is null || vue.ARenouveler == (document.EtatEcheance != EtatEcheance.Valide);
+
+    private static string DateFr(DateOnly date) =>
+        date.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("fr-FR"));
+
+    private static string LibelleType(string type) =>
+        type switch
+        {
+            TypesDocument.Urssaf => "Attestation de vigilance · URSSAF",
+            TypesDocument.Kbis => "Extrait Kbis",
+            TypesDocument.Decennale => "Assurance décennale",
+            TypesDocument.Cibtp => "Attestation CIBTP",
+            _ => "Justificatif",
+        };
+
+    private static string Icone(string type) =>
+        type switch
+        {
+            TypesDocument.Urssaf => "report",
+            TypesDocument.Kbis => "building",
+            TypesDocument.Decennale => "shield",
+            _ => "office",
+        };
+
+    private static string CssEcheance(EtatEcheance etat) =>
+        etat switch
+        {
+            EtatEcheance.Expire => "expired",
+            EtatEcheance.A_Renouveler => "soon",
+            _ => "valid",
+        };
+
+    private static string LibelleEcheance(DocumentVigilanceDto document) =>
+        document.EtatEcheance switch
+        {
+            EtatEcheance.Expire => $"Expiré depuis {-document.JoursAvantExpiration} j",
+            EtatEcheance.A_Renouveler when document.JoursAvantExpiration == 0 => "Expire aujourd’hui",
+            EtatEcheance.A_Renouveler when document.JoursAvantExpiration == 1 => "Expire demain",
+            EtatEcheance.A_Renouveler => $"Expire dans {document.JoursAvantExpiration} j",
+            _ => "Valide",
+        };
+
+    private static string LibelleValidation(string statut) =>
+        statut switch
+        {
+            StatutsDocument.EnAttente => "En attente de vérification",
+            StatutsDocument.Validee => "Validée",
+            StatutsDocument.Refusee => "Refusée",
+            _ => "Inconnue",
+        };
+}

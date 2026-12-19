@@ -1,12 +1,8 @@
-<div class="workspace @(compact ? "compact" : "")">
+<div class="workspace">
     <div class="rail">
         <div class="rail-head">
             @Marque
-            <button type="button" class="icon-btn" @onclick="() => compact = !compact"
-                    aria-label="@(compact ? "Développer le menu" : "Réduire le menu")"
-                    aria-expanded="@(compact ? "false" : "true")">
-                <Icon Name="panel" />
-            </button>
+            <BoutonMenu @rendermode="InteractiveServer" />
         </div>
         @Liens
     </div>
@@ -16,7 +12,7 @@
             <button type="button" class="icon-btn open-menu" popovertarget="navigation-mobile" aria-label="Ouvrir le menu">
                 <Icon Name="menu" />
             </button>
-            <div class="demo-info"><span>Fiche temporaire</span></div>
+            <div class="demo-info"></div>
             <button type="button" class="account" popovertarget="profil" aria-label="@($"Menu du compte de {Nom}")">
                 <span class="avatar">@Initiales</span>
                 <span class="identity">@Nom<small>Sous-traitant</small></span>
@@ -31,7 +27,7 @@
         <main class="work-content">@ChildContent</main>
     </div>
 
-    <div popover id="navigation-mobile" class="mobile-drawer">
+    <div popover id="navigation-mobile" class="mobile-drawer" data-enhance-nav="false">
         <div class="rail-head">
             @Marque
             <button type="button" class="icon-btn" popovertarget="navigation-mobile" popovertargetaction="hide" aria-label="Fermer le menu">
@@ -47,7 +43,7 @@
     [Parameter, EditorRequired] public string Nom { get; set; } = "";
     private string Initiales => string.Concat(Nom.Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2).Select(part => char.ToUpperInvariant(part[0])));
-    private bool compact;
+
 
     private RenderFragment Marque => @<a class="brand" href="/" aria-label="Accueil BatiPass">
         <img src="logo.svg" alt="" width="34" height="36" />BatiPass
@@ -55,10 +51,15 @@
 
     private RenderFragment Liens => @<nav class="workspace-links" aria-label="Espace de travail">
         <p>Mon espace</p>
-        <button type="button" aria-current="page" aria-label="Mon entreprise" title="Mon entreprise"
-                popovertarget="navigation-mobile" popovertargetaction="hide">
+        <NavLink ActiveClass="current" href="/coffre-fort" Match="NavLinkMatch.All" aria-label="Mon entreprise" title="Mon entreprise">
             <Icon Name="office" /><span>Mon entreprise</span>
-        </button>
+        </NavLink>
+        <NavLink ActiveClass="current" href="/coffre-fort/documents" aria-label="Mes justificatifs" title="Mes justificatifs">
+            <Icon Name="shield" /><span>Mes justificatifs</span>
+        </NavLink>
+        <NavLink ActiveClass="current" href="/chantiers" aria-label="Mes chantiers" title="Mes chantiers">
+            <Icon Name="building" /><span>Mes chantiers</span>
+        </NavLink>
         <p>Outils</p>
         <a href="/simulateur" title="Simulateur" aria-label="Simulateur"><Icon Name="tax" /><span>Simulateur</span></a>
         <a href="/regles" title="Règles de contrôle" aria-label="Règles de contrôle"><Icon Name="book" /><span>Règles de contrôle</span></a>

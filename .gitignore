@@ -3,8 +3,14 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
-# dotenv files
+# Configuration locale et clés privées
 .env
+.env.*
+!.env.example
+**/comptes.xml
+*.pfx
+*.key
+*.pem
 
 # User-specific files
 *.rsuser

@@ -1,0 +1,166 @@
+@page "/chantiers/{Id:guid}/synthese"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = Roles.SousTraitant)]
+@layout EspaceLayout
+@using System.Globalization
+@inject ChantierApi Api
+
+<PageTitle>Synthèse préparatoire · BatiPass</PageTitle>
+<Espace Nom="@Nom">
+    <div class="synthese-page">
+        <p class="eyebrow"><a href="/chantiers/@Id">Retour au chantier</a></p>
+        @if (Erreur is not null)
+        {
+            <section class="sheet" role="alert">
+                <h1>Synthèse indisponible</h1>
+                <p>@Erreur</p>
+            </section>
+        }
+        else if (Synthese is not null)
+        {
+            var chantier = Synthese.Chantier;
+            <header class="synthese-heading">
+                <div>
+                    <p class="eyebrow">Document de préparation</p>
+                    <h1>Synthèse du chantier</h1>
+                    <p>@chantier.Nom · préparée le @DateOnly.FromDateTime(DateTime.Today).ToString("dd/MM/yyyy", Fr)</p>
+                </div>
+                <div class="synthese-actions">
+                    <button class="button primary" type="button" onclick="window.print()">Imprimer</button>
+                </div>
+            </header>
+            <p class="synthese-notice">
+                Cette synthèse est préparatoire et ne constitue pas le formulaire DC4 officiel.
+                Vérifiez les informations et les pièces auprès des parties concernées avant tout envoi.
+            </p>
+            <section class="sheet synthese-section">
+                <h2>Entreprise sous-traitante</h2>
+                <dl>
+                    <dt>Raison sociale</dt>
+                    <dd>@Synthese.Entreprise.RaisonSociale</dd>
+                    <dt>SIRET</dt>
+                    <dd>@Synthese.Entreprise.Siret</dd>
+                    <dt>Activité</dt>
+                    <dd>@Valeur(Synthese.Entreprise.Metier)</dd>
+                    <dt>Courriel</dt>
+                    <dd>@Valeur(Synthese.Entreprise.EmailContact)</dd>
+                </dl>
+            </section>
+            <section class="sheet synthese-section">
+                <h2>Chantier et donneur d’ordre</h2>
+                <dl>
+                    <dt>Chantier</dt>
+                    <dd>@chantier.Nom</dd>
+                    <dt>Donneur d’ordre</dt>
+                    <dd>@chantier.ClientNom</dd>
+                    <dt>SIRET du donneur d’ordre</dt>
+                    <dd>@chantier.ClientSiret</dd>
+                    <dt>Marché</dt>
+                    <dd>@(chantier.TypeMarche == "PublicChorus" ? "Public · Chorus Pro" : "Privé")</dd>
+                    <dt>Montant du marché HT</dt>
+                    <dd>@chantier.MontantHt.ToString("C2", Fr)</dd>
+                    <dt>Signature du contrat</dt>
+                    <dd>@Date(chantier.DateSignatureContrat)</dd>
+                    <dt>Fin prévisionnelle</dt>
+                    <dd>@Date(chantier.DateFinPrevue)</dd>
+                    <dt>Ouverture des travaux</dt>
+                    <dd>@Date(chantier.DateOuvertureTravaux)</dd>
+                    <dt>Autoliquidation</dt>
+                    <dd>@Option(chantier.AutoliquidationRequise)</dd>
+                    <dt>Assurance décennale exigée</dt>
+                    <dd>@Option(chantier.AssuranceDecennaleRequise)</dd>
+                    <dt>Retenue</dt>
+                    <dd>@Retenue(chantier)</dd>
+                    @if (chantier.TypeMarche == "PublicChorus")
+                    {
+                        <dt>Code service</dt>
+                        <dd>@Valeur(chantier.CodeServiceChorus)</dd>
+                        <dt>Numéro d’engagement</dt>
+                        <dd>@Valeur(chantier.NumeroEngagement)</dd>
+                    }
+                </dl>
+            </section>
+            <section class="sheet synthese-section">
+                <h2>Justificatifs de vigilance</h2>
+                <p>État calculé à la date de préparation; la validité juridique et l’authenticité restent à
+                    confirmer.</p>
+                <div class="synthese-pieces">
+                    @foreach (var piece in Synthese.Pieces)
+                    {
+                        <article class="synthese-piece">
+                            <div>
+                                <h3>@piece.Type</h3>
+                                @if (piece.Reference is not null)
+                                {
+                                    <p>Référence : @piece.Reference</p>
+                                }
+                                @if (piece.DateExpiration is DateOnly expiration)
+                                {
+                                    <p>Expiration : @expiration.ToString("dd/MM/yyyy", Fr)</p>
+                                }
+                            </div>
+                            <strong class="synthese-etat @ClasseEtat(piece.Etat)">@piece.Etat</strong>
+                        </article>
+                    }
+                </div>
+            </section>
+            <p class="synthese-footer">Document privé · préparé avec BatiPass · À vérifier avant transmission</p>
+        }
+    </div>
+</Espace>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private SyntheseChantierDto? Synthese { get; set; }
+    private string? Erreur { get; set; }
+
+    private string Nom => HttpContext.User.Identity?.Name
+                          ?? HttpContext.User.FindFirst("preferred_username")?.Value
+                          ?? "Sous-traitant";
+
+    protected override async Task OnInitializedAsync()
+    {
+        HttpContext.Response.Headers.CacheControl = "private, no-store";
+        using var response = await Api.SyntheseAsync(HttpContext, Id);
+        if (!response.IsSuccessStatusCode)
+        {
+            Erreur = await Api.MessageErreurAsync(response, HttpContext.RequestAborted);
+            return;
+        }
+
+        Synthese = await response.Content.ReadFromJsonAsync<SyntheseChantierDto>(
+            HttpContext.RequestAborted
+        );
+        if (Synthese is null)
+            Erreur = "La synthèse reçue est vide. Rechargez la page.";
+    }
+
+    private static string Valeur(string? valeur) =>
+        string.IsNullOrWhiteSpace(valeur) ? "Non renseigné" : valeur;
+
+    private static string Date(DateOnly? valeur) =>
+        valeur?.ToString("dd/MM/yyyy", Fr) ?? "Non renseignée";
+
+    private static string Option(bool? valeur) =>
+        valeur switch
+        {
+            true => "Oui",
+            false => "Non",
+            _ => "À vérifier",
+        };
+
+    private static string Retenue(ChantierDto chantier) =>
+        !chantier.RetenueActive ? "Non prévue"
+        : chantier.RetenueParCaution ? "Remplacée par une caution"
+        : $"{chantier.TauxRetenue.ToString("0.##", Fr)} %";
+
+    private static string ClasseEtat(string etat) =>
+        etat switch
+        {
+            "Valide" => "valide",
+            "Manquante" or "Expirée" or "Refusée" => "alerte",
+            _ => "attente",
+        };
+
+}
